@@ -70,6 +70,7 @@ type addonSource = {
   name: string,
   sourceFor: Source.sourceFor,
   pollingInterval: int,
+  minPollingInterval: int,
   poweredByHyperSync: bool,
   canReadBlockHashes: bool,
   heightSubscription: Null.t<heightSubscriptionTarget>,
@@ -93,73 +94,80 @@ let fromAddonSource = (
   ~chainId,
   ~chainBuffer: BufferPage.buffer,
 ): Source.t => {
-  name: addonSource.name,
-  sourceFor: addonSource.sourceFor,
-  chainId,
-  poweredByHyperSync: addonSource.poweredByHyperSync,
-  pollingInterval: addonSource.pollingInterval,
-  getHeight: async () =>
-    switch await addonSource.getHeight() {
-    | Height({height, requestStats}) => {result: Ok(height), requestStats}
-    | Failed({failure, requestStats}) => {result: Error(failure), requestStats}
-    },
-  getItems: async (
-    ~fromBlock,
-    ~toBlock,
-    ~addressSet,
-    ~reorgableFrom,
-    ~knownHeight,
-    ~isHeadFetching,
-    ~partitionId,
-    ~selection: FetchState.selection,
-    ~retry,
-  ) => {
-    let query = {
-      fromBlock,
-      toBlock: ?(selection->FetchState.sourceToBlock(~toBlock, ~knownHeight)),
-      partitionId,
-      onEventRegistrationIndexes: selection.onEventRegistrations->Array.map(reg => reg.index),
-      onBlockRegistrationIndexes: selection.onBlockRegistrations->Array.map(reg => reg.index),
-      onTransactionRegistrationIndexes: selection.onTransactionRegistrations->Array.map(reg =>
-        reg.index
-      ),
-      clientFilteredContracts: ?selection.clientFilteredContracts,
-      retry,
-      ?reorgableFrom,
-      knownHeight,
-      isHeadFetching,
-    }
-    switch await addonSource.getItems(query, addressSet, chainBuffer) {
-    | Fetched({page, latestFetchedBlockNumber, ?knownHeight, requestStats}) => {
-        result: Ok({page, latestFetchedBlockNumber, knownHeight}),
-        requestStats,
+  let minPollingInterval = switch addonSource.minPollingInterval {
+  | 0 => None
+  | floor => Some(floor)
+  }
+  {
+    name: addonSource.name,
+    sourceFor: addonSource.sourceFor,
+    chainId,
+    poweredByHyperSync: addonSource.poweredByHyperSync,
+    pollingInterval: addonSource.pollingInterval,
+    ?minPollingInterval,
+    getHeight: async () =>
+      switch await addonSource.getHeight() {
+      | Height({height, requestStats}) => {result: Ok(height), requestStats}
+      | Failed({failure, requestStats}) => {result: Error(failure), requestStats}
+      },
+    getItems: async (
+      ~fromBlock,
+      ~toBlock,
+      ~addressSet,
+      ~reorgableFrom,
+      ~knownHeight,
+      ~isHeadFetching,
+      ~partitionId,
+      ~selection: FetchState.selection,
+      ~retry,
+    ) => {
+      let query = {
+        fromBlock,
+        toBlock: ?(selection->FetchState.sourceToBlock(~toBlock, ~knownHeight)),
+        partitionId,
+        onEventRegistrationIndexes: selection.onEventRegistrations->Array.map(reg => reg.index),
+        onBlockRegistrationIndexes: selection.onBlockRegistrations->Array.map(reg => reg.index),
+        onTransactionRegistrationIndexes: selection.onTransactionRegistrations->Array.map(reg =>
+          reg.index
+        ),
+        clientFilteredContracts: ?selection.clientFilteredContracts,
+        retry,
+        ?reorgableFrom,
+        knownHeight,
+        isHeadFetching,
       }
-    | Failed({failure, requestStats}) => {result: Error(failure), requestStats}
-    }
-  },
-  getBlockHashes: addonSource.canReadBlockHashes
-    ? Some(
-        async blockNumbers =>
-          switch await addonSource.getBlockHashes(blockNumbers) {
-          | Hashes({page, requestStats}) => {result: Ok(page), requestStats}
-          | Failed({failure, requestStats}) => {result: Error(failure), requestStats}
-          },
+      switch await addonSource.getItems(query, addressSet, chainBuffer) {
+      | Fetched({page, latestFetchedBlockNumber, ?knownHeight, requestStats}) => {
+          result: Ok({page, latestFetchedBlockNumber, knownHeight}),
+          requestStats,
+        }
+      | Failed({failure, requestStats}) => {result: Error(failure), requestStats}
+      }
+    },
+    getBlockHashes: addonSource.canReadBlockHashes
+      ? Some(
+          async blockNumbers =>
+            switch await addonSource.getBlockHashes(blockNumbers) {
+            | Hashes({page, requestStats}) => {result: Ok(page), requestStats}
+            | Failed({failure, requestStats}) => {result: Error(failure), requestStats}
+            },
+        )
+      : None,
+    createHeightSubscription: ?switch addonSource.heightSubscription->Null.toOption {
+    | Some(HyperSyncSse({url, apiToken})) =>
+      Some(
+        (~clock, ~onHeight, ~onStatus) =>
+          HyperSyncSSE.subscribe(~clock, ~hyperSyncUrl=url, ~apiToken, ~onHeight, ~onStatus),
       )
-    : None,
-  createHeightSubscription: ?switch addonSource.heightSubscription->Null.toOption {
-  | Some(HyperSyncSse({url, apiToken})) =>
-    Some(
-      (~clock, ~onHeight, ~onStatus) =>
-        HyperSyncSSE.subscribe(~clock, ~hyperSyncUrl=url, ~apiToken, ~onHeight, ~onStatus),
-    )
-  | Some(RpcWs({url})) =>
-    Some(
-      (~clock, ~onHeight, ~onStatus) =>
-        EvmRpcWs.subscribe(~clock, ~wsUrl=url, ~onHeight, ~onStatus),
-    )
-  | None => None
-  },
-  onReorg: () => addonSource.onReorg(),
+    | Some(RpcWs({url})) =>
+      Some(
+        (~clock, ~onHeight, ~onStatus) =>
+          EvmRpcWs.subscribe(~clock, ~wsUrl=url, ~onHeight, ~onStatus),
+      )
+    | None => None
+    },
+    onReorg: () => addonSource.onReorg(),
+  }
 }
 
 let fromConfig = (

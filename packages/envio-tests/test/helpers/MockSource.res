@@ -562,6 +562,7 @@ let make = (
   ~chainId=1,
   ~sourceFor=Source.Sync,
   ~pollingInterval=1000,
+  ~minPollingInterval=?,
   ~isWildcard=false,
   ~mockEventContract=?,
   // Pre-configures the standing height answer at construction time, before
@@ -1283,6 +1284,7 @@ let make = (
         poweredByHyperSync: false,
         chainId,
         pollingInterval,
+        ?minPollingInterval,
         getBlockHashes: methods->Array.includes(#getBlockHashes)
           ? Some(
               blockNumbers => {

@@ -129,6 +129,11 @@ type t = {
   poweredByHyperSync: bool,
   /* Frequency (in ms) used when polling for new events on this network. */
   pollingInterval: int,
+  // The shortest gap, in milliseconds, between the start of one height poll
+  // request on this source and the start of the next. Absent means no floor.
+  // An RPC source sets it from `min_polling_interval`; every other source
+  // leaves it off.
+  minPollingInterval?: int,
   // None for a source that cannot read block hashes, which is then never
   // asked to find how deep a reorg went.
   getBlockHashes: option<array<int> => promise<outcome<BufferPage.t>>>,
