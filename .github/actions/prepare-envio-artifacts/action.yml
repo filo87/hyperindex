@@ -2,14 +2,14 @@ name: Prepare envio artifacts
 description: >
   Set up pnpm + Node.js, download pre-built envio artifacts, and install
   dependencies. The committed .pnpmfile.cjs hook redirects envio
-  dependencies to these artifacts instead of the dev workspace member.
+  dependencies, except envio-tests', to these artifacts instead of the
+  dev workspace member.
 
 runs:
   using: composite
   steps:
     - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       with:
-        version: 11.29.0
         run_install: false
 
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
