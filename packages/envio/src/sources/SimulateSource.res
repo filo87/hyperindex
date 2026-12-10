@@ -77,6 +77,7 @@ let make = (
     chainId,
     poweredByHyperSync: false,
     pollingInterval: 0,
+    minPollingInterval: 0,
     getBlockHashes: Some(
       _ => Promise.resolve({Source.result: Ok(BufferPage.empty(~ecosystem)), requestStats: []}),
     ),

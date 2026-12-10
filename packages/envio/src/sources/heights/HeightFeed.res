@@ -130,7 +130,7 @@ let make = (
   getHeightRetryInterval,
   pollTimeoutMillis,
   clock,
-  minPollingInterval: source.minPollingInterval->Option.getOr(0),
+  minPollingInterval: source.minPollingInterval,
   lastRequestStartedAt: None,
   knownHeight: 0,
   waiters: [],

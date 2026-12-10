@@ -94,17 +94,13 @@ let fromAddonSource = (
   ~chainId,
   ~chainBuffer: BufferPage.buffer,
 ): Source.t => {
-  let minPollingInterval = switch addonSource.minPollingInterval {
-  | 0 => None
-  | floor => Some(floor)
-  }
   {
     name: addonSource.name,
     sourceFor: addonSource.sourceFor,
     chainId,
     poweredByHyperSync: addonSource.poweredByHyperSync,
     pollingInterval: addonSource.pollingInterval,
-    ?minPollingInterval,
+    minPollingInterval: addonSource.minPollingInterval,
     getHeight: async () =>
       switch await addonSource.getHeight() {
       | Height({height, requestStats}) => {result: Ok(height), requestStats}
