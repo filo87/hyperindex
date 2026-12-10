@@ -36,6 +36,7 @@ type addonSource = {
   name: string,
   sourceFor: Source.sourceFor,
   pollingInterval: int,
+  minPollingInterval: int,
   poweredByHyperSync: bool,
   getHeight: unit => promise<heightAnswer>,
 }
@@ -54,6 +55,7 @@ let fromAddonSource = (addonSource: addonSource): Source.t => {
   sourceFor: addonSource.sourceFor,
   poweredByHyperSync: addonSource.poweredByHyperSync,
   pollingInterval: addonSource.pollingInterval,
+  minPollingInterval: addonSource.minPollingInterval,
   getHeight: async () =>
     switch await addonSource.getHeight() {
     | Height({height, requestStats}) => {result: Ok(height), requestStats}

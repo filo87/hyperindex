@@ -73,6 +73,10 @@ pub struct RpcSyncOptions {
     /// `ENVIO_RPC_MERGED_LOG_READS`, unset when the variable was not given:
     /// unset means the switch is on.
     pub merged_log_reads: Option<bool>,
+    /// The minimum time between the start of one height poll request and the
+    /// start of the next. Unset means the YAML set nothing; 0 means the
+    /// source sets no floor.
+    pub min_polling_interval: Option<u32>,
 }
 
 #[napi(object)]
@@ -202,6 +206,9 @@ pub struct Source {
     name: String,
     source_for: SourceFor,
     polling_interval: u32,
+    /// The minimum time between the start of one height poll request and the
+    /// start of the next on this source. 0 means the source sets no floor.
+    min_polling_interval: u32,
     height_subscription: Option<HeightSubscriptionTarget>,
     logger: BoundLogger,
     /// A rejected token is said once per source, not on every retry for the
@@ -257,6 +264,11 @@ impl Source {
     #[napi(getter)]
     pub fn polling_interval(&self) -> u32 {
         self.polling_interval
+    }
+
+    #[napi(getter)]
+    pub fn min_polling_interval(&self) -> u32 {
+        self.min_polling_interval
     }
 
     #[napi(getter)]
@@ -602,6 +614,10 @@ impl HeightSource for Source {
         self.polling_interval
     }
 
+    fn min_polling_interval_millis(&self) -> u32 {
+        self.min_polling_interval
+    }
+
     fn request_height(&self, clock: &Arc<dyn Clock>, done: HeightDone) {
         let source = self.clone();
         clock.spawn(Box::pin(
@@ -726,6 +742,7 @@ fn make_chain_sources(
             name: name.to_string(),
             source_for: SourceFor::Sync,
             polling_interval: HYPERSYNC_POLLING_INTERVAL_MILLIS,
+            min_polling_interval: 0,
             height_subscription: streams.then_some(HeightSubscriptionTarget::HyperSyncSse {
                 url: hyper_sync.url,
                 api_token,
@@ -768,6 +785,7 @@ fn make_chain_sources(
                 client: Arc::new(SourceClient::EvmRpc(Box::new(client))),
                 source_for: rpc.source_for,
                 polling_interval: sync.polling_interval.unwrap_or(1_000),
+                min_polling_interval: sync.min_polling_interval.unwrap_or(0),
                 height_subscription: rpc.ws.map(|url| HeightSubscriptionTarget::RpcWs { url }),
                 logger: bind(&name),
                 name,

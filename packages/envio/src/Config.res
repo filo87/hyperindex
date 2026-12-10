@@ -10,6 +10,9 @@ type sourceSyncOptions = {
   // Environment-only: `ENVIO_RPC_MERGED_LOG_READS`. Unset means the switch is
   // on; no config.yaml option sets it.
   mergedLogReads?: bool,
+  // The shortest gap, in milliseconds, between the start of one height poll
+  // request on the source and the start of the next. 0 means no floor.
+  minPollingInterval?: int,
 }
 
 type contract = {
@@ -202,6 +205,7 @@ let rpcConfigSchema = S.schema(s =>
     "fallbackStallTimeout": s.matches(S.option(S.int)),
     "queryTimeoutMillis": s.matches(S.option(S.int)),
     "pollingInterval": s.matches(S.option(S.int)),
+    "minPollingInterval": s.matches(S.option(S.int)),
   }
 )
 
@@ -1091,8 +1095,15 @@ let fromPublic = (publicConfigJson: JSON.t, ~env=IndexerEnv.read()) => {
               backoffMillis: ?rpcConfig["backoffMillis"],
               queryTimeoutMillis: ?rpcConfig["queryTimeoutMillis"],
               fallbackStallTimeout: ?rpcConfig["fallbackStallTimeout"],
-              pollingInterval: ?rpcConfig["pollingInterval"],
               mergedLogReads: ?env.rpcSync.mergedLogReads,
+              pollingInterval: ?overridden(
+                env.rpcSync.pollingInterval,
+                rpcConfig["pollingInterval"],
+              ),
+              minPollingInterval: ?overridden(
+                env.rpcSync.minPollingInterval,
+                rpcConfig["minPollingInterval"],
+              ),
             },
             ws: rpcConfig["ws"],
             headers: rpcConfig["headers"],

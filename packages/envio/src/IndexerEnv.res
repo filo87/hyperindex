@@ -22,6 +22,10 @@ type rpcSync = {
   // Unset means merged log reads are on. `false` turns off both the merged
   // backfill reads and the shared unfiltered head rechecks.
   mergedLogReads?: bool,
+  pollingInterval?: int,
+  // The shortest gap, in milliseconds, between the start of one height poll
+  // request on one RPC source and the start of the next. 0 means no floor.
+  minPollingInterval?: int,
 }
 
 type logger = {

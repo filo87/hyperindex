@@ -173,6 +173,11 @@ type t = {
   poweredByHyperSync: bool,
   /* Frequency (in ms) used when polling for new events on this network. */
   pollingInterval: int,
+  // The shortest gap, in milliseconds, between the start of one height poll
+  // request on this source and the start of the next. 0 means the source sets
+  // no floor. An RPC source sets it from `min_polling_interval`; every other
+  // source leaves it at 0.
+  minPollingInterval: int,
   getHeight: unit => promise<outcome<int>>,
   implementation: implementation,
 }
