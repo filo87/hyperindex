@@ -227,7 +227,7 @@ let loadAddon = () => {
   // packages under the same scope (`@acme/envio-linux-x64`). The installed
   // package can sit under a local alias, so the scope is read from the
   // package's own name, not the name the consumer requires.
-  let scope = switch (requirePackageJson(req, "../package.json").name)->String.split("/") {
+  let scope = switch requirePackageJson(req, "../package.json").name->String.split("/") {
   | [scope, _] if scope->String.startsWith("@") => Some(scope)
   | _ => None
   }
