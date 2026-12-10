@@ -591,6 +591,15 @@ impl Feed {
     fn start_poll(&self, state: &mut State) {
         let floor = u64::from(self.source.min_polling_interval_millis());
         if let Some(started_at) = state.last_request_started_at {
+            // The floor measures from the start of a request, so the clock is
+            // read while the wait starts, not when the answer lands. Rounded
+            // up, so a partly-spent millisecond still leaves one to wait: the
+            // runtime's timers run at millisecond granularity.
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a clock delta, whole-millisecond count"
+            )]
             let elapsed = (self.clock.now_ms() - started_at).max(0.0) as u64;
             if elapsed < floor {
                 self.after_poll(state, floor - elapsed, SleepKind::Cadence, false);
